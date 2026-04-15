@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Analysis — Fund Holdings & Sector Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F7F6F3;--card:#fff;--dark:#0D1117;--dark2:#1F2937;
+  --text:#111827;--text2:#4B5563;--text3:#9CA3AF;
+  --border:#E5E7EB;--border2:#F3F4F6;
+  --teal:#059669;--teal-bg:#D1FAE5;--teal-text:#065F46;
+  --teal-em:#10B981;--teal-em-bg:#ECFDF5;
+  --coral:#DC2626;--coral-bg:#FEE2E2;--coral-text:#991B1B;
+  --amber:#D97706;--amber-bg:#FEF3C7;--amber-text:#92400E;
+  --gray:#9CA3AF;
+  --fd:'DM Serif Display',Georgia,serif;
+  --fb:'DM Sans',system-ui,sans-serif;
+  --fm:'DM Mono',monospace;
+}
+body{font-family:var(--fb);background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+
+/* ── HEADER ── */
+.hdr{background:var(--dark);color:#fff;padding:48px 0 40px}
+.hdr-inner{max-width:1100px;margin:0 auto;padding:0 28px}
+.hdr-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:10px}
+.hdr-title{font-family:var(--fd);font-size:44px;color:#fff;line-height:1.08;margin-bottom:28px}
+.hdr-title em{color:#34D399;font-style:italic}
+.hdr-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;border-top:1px solid rgba(255,255,255,.1);padding-top:24px}
+.hdr-stat-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.35);margin-bottom:4px}
+.hdr-stat-val{font-family:var(--fm);font-size:20px;font-weight:500;color:#fff}
+.hdr-stat-sub{font-size:11px;color:rgba(255,255,255,.4);margin-top:2px}
+
+/* ── CONTAINER ── */
+.container{max-width:1100px;margin:0 auto;padding:0 28px}
+
+/* ── SECTIONS ── */
+.section{padding:44px 0;border-bottom:1px solid var(--border)}
+.section:last-of-type{border-bottom:none}
+.section-hdr{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.section-num{font-family:var(--fm);font-size:11px;color:var(--text3);letter-spacing:.04em;flex-shrink:0}
+.section-title{font-family:var(--fd);font-size:24px;color:var(--dark)}
+.section-desc{font-size:13px;color:var(--text2);margin-bottom:24px;padding-left:36px;line-height:1.5}
+
+/* ── FUND CHIPS ── */
+.fund-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:20px}
+.fund-chip{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 10px;text-align:center}
+.fund-chip-pct{font-family:var(--fd);font-size:30px;color:var(--dark);line-height:1;margin-bottom:6px}
+.fund-chip-name{font-size:10px;color:var(--text2);line-height:1.35}
+.fund-chip-badge{display:inline-block;margin-top:7px;font-size:9px;padding:2px 7px;border-radius:20px;letter-spacing:.04em;font-weight:500}
+.badge-eq{background:var(--teal-bg);color:var(--teal-text)}
+.badge-sk{background:var(--amber-bg);color:var(--amber-text)}
+.fund-total-row{display:flex;justify-content:flex-end;gap:16px;font-size:11px;color:var(--text3);padding-top:4px}
+.fund-total-item{display:flex;align-items:center;gap:5px}
+.fund-total-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+/* ── HOLDINGS TABLE ── */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead{background:var(--dark)}
+thead th{color:rgba(255,255,255,.6);font-weight:500;font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:11px 12px;text-align:right;white-space:nowrap;border-bottom:none}
+thead th:first-child{text-align:left;color:#fff}
+thead th.fund-col-eq{color:#34D399}
+thead th.fund-col-sk{color:#FCD34D}
+tbody tr:nth-child(even) td{background:#FAFAF8}
+tbody tr:hover td{background:#F0FDF4}
+tbody td{padding:8px 12px;border-bottom:1px solid var(--border2);text-align:right;font-family:var(--fm);font-size:11px;color:var(--text2)}
+tbody td:first-child{text-align:left;font-family:var(--fb);font-size:12px;color:var(--text);border-right:1px solid var(--border)}
+tbody td.wt{color:var(--dark);font-weight:500}
+tbody td.wt-em{color:#059669;font-weight:500}
+tbody td.dash{color:var(--border)}
+tbody td.port-wt{font-weight:600;color:var(--dark);border-left:1px solid var(--border)}
+tbody td.bench-wt{color:var(--text3)}
+tbody td.diff-pos{color:var(--teal);font-weight:600}
+tbody td.diff-neg{color:var(--coral);font-weight:600}
+.co-name{font-weight:500}
+.co-meta{font-size:10px;color:var(--text3);margin-top:1px}
+.em-tag{display:inline-block;font-size:9px;background:var(--amber-bg);color:var(--amber-text);border-radius:3px;padding:1px 5px;margin-left:5px;vertical-align:middle;font-family:var(--fb)}
+.multi-tag{display:inline-block;font-size:9px;background:var(--teal-bg);color:var(--teal-text);border-radius:3px;padding:1px 5px;margin-left:4px;font-family:var(--fb)}
+tfoot td{padding:9px 12px;font-size:11px;color:var(--text3);border-top:1px solid var(--border);background:var(--bg)}
+
+/* ── CHARTS ── */
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px}
+.chart-wrap{position:relative;width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--text2);margin-bottom:16px;align-items:center}
+.legend-item{display:flex;align-items:center;gap:6px}
+.leg-sw{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.legend-sep{color:var(--border);margin:0 2px}
+.note{font-size:11px;color:var(--text3);margin-top:16px;line-height:1.65}
+
+/* ── TOGGLE ── */
+.toggle-row{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.toggle-label{font-size:12px;color:var(--text2);font-weight:500}
+.toggle-group{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.t-btn{padding:7px 18px;font-size:12px;font-family:var(--fb);font-weight:500;border:none;border-right:1px solid var(--border);background:var(--card);color:var(--text2);cursor:pointer;transition:background .15s,color .15s}
+.t-btn:last-child{border-right:none}
+.t-btn.active{background:var(--dark);color:#fff}
+.t-btn:hover:not(.active){background:var(--bg)}
+.sector-desc{font-size:12px;color:var(--text2);padding:10px 14px;background:var(--bg);border-radius:8px;border-left:3px solid var(--border);margin-bottom:16px;transition:border-color .2s}
+.sector-desc.with-sukuk{border-left-color:var(--amber)}
+.sector-desc.equity-only{border-left-color:var(--teal)}
+
+/* ── INSIGHT BOXES ── */
+.insight-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px}
+.insight{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+.insight-val{font-family:var(--fd);font-size:22px;margin-bottom:4px}
+.insight-val.pos{color:var(--teal)}
+.insight-val.neg{color:var(--coral)}
+.insight-label{font-size:11px;color:var(--text2);line-height:1.45}
+
+/* ── FOOTER ── */
+.footer{background:var(--dark2);color:rgba(255,255,255,.35);padding:28px 0;font-size:11px;line-height:1.7}
+.footer-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.footer-title{color:rgba(255,255,255,.6);font-weight:500;margin-bottom:6px;font-size:12px}
+
+@media(max-width:900px){
+  .fund-grid{grid-template-columns:repeat(4,1fr)}
+  .hdr-stats{grid-template-columns:repeat(2,1fr)}
+  .insight-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .fund-grid{grid-template-columns:repeat(2,1fr)}
+  .hdr-title{font-size:30px}
+  .footer-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header class="hdr">
+  <div class="hdr-inner">
+    <div class="hdr-label">Portfolio Analysis Report · April 2026</div>
+    <h1 class="hdr-title">Fund Holdings &amp; <em>Sector Exposure</em><br>vs MSCI World Benchmark</h1>
+    <div class="hdr-stats">
+      <div>
+        <div class="hdr-stat-label">Total Funds</div>
+        <div class="hdr-stat-val">7</div>
+        <div class="hdr-stat-sub">Across 3 asset managers</div>
+      </div>
+      <div>
+        <div class="hdr-stat-label">Equity Allocation</div>
+        <div class="hdr-stat-val">80%</div>
+        <div class="hdr-stat-sub">5 equity feeder funds</div>
+      </div>
+      <div>
+        <div class="hdr-stat-label">Sukuk / Fixed Income</div>
+        <div class="hdr-stat-val">20%</div>
+        <div class="hdr-stat-sub">KAF Sukuk + ARSTF</div>
+      </div>
+      <div>
+        <div class="hdr-stat-label">Benchmark</div>
+        <div class="hdr-stat-val">URTH</div>
+        <div class="hdr-stat-sub">iShares MSCI World ETF</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══ SECTION 1: FUND ALLOCATIONS ═══ -->
+<main>
+<div class="container">
+
+<section class="section">
+  <div class="section-hdr">
+    <span class="section-num">01</span>
+    <h2 class="section-title">Fund Allocation</h2>
+  </div>
+  <p class="section-desc">Portfolio weightings as per fund allocation chart. Equity funds marked green; sukuk (fixed income) marked amber.</p>
+
+  <div class="fund-grid">
+    <div class="fund-chip">
+      <div class="fund-chip-pct">12%</div>
+      <div class="fund-chip-name">AHAM Dividend Value (MYR)</div>
+      <span class="fund-chip-badge badge-eq">Equity</span>
+    </div>
+    <div class="fund-chip">
+      <div class="fund-chip-pct" style="color:#059669">40%</div>
+      <div class="fund-chip-name">AHAM Global Equity (MYR)</div>
+      <span class="fund-chip-badge badge-eq">Equity</span>
+    </div>
+    <div class="fund-chip">
+      <div class="fund-chip-pct">10%</div>
+      <div class="fund-chip-name">AmanahRaya Syariah Trust</div>
+      <span class="fund-chip-badge badge-sk">Sukuk</span>
+    </div>
+    <div class="fund-chip">
+      <div class="fund-chip-pct">8%</div>
+      <div class="fund-chip-name">Eastspring Global EM Fund</div>
+      <span class="fund-chip-badge badge-eq">Equity</span>
+    </div>
+    <div class="fund-chip">
+      <div class="fund-chip-pct">10%</div>
+      <div class="fund-chip-name">KAF Sukuk Fund</div>
+      <span class="fund-chip-badge badge-sk">Sukuk</span>
+    </div>
+    <div class="fund-chip">
+      <div class="fund-chip-pct">12%</div>
+      <div class="fund-chip-name">Principal Global Titans (MYR)</div>
+      <span class="fund-chip-badge badge-eq">Equity</span>
+    </div>
+    <div class="fund-chip">
+      <div class="fund-chip-pct">8%</div>
+      <div class="fund-chip-name">TA Global Technology Fund</div>
+      <span class="fund-chip-badge badge-eq">Equity</span>
+    </div>
+  </div>
+  <div class="fund-total-row">
+    <div class="fund-total-item"><span class="fund-total-dot" style="background:#059669"></span>80% equity</div>
+    <div class="fund-total-item"><span class="fund-total-dot" style="background:#D97706"></span>20% sukuk / fixed income</div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 2: CROSS-FUND HOLDINGS ═══ -->
+<section class="section">
+  <div class="section-hdr">
+    <span class="section-num">02</span>
+    <h2 class="section-title">Cross-Fund Holdings</h2>
+  </div>
+  <p class="section-desc">Company-level holdings across all equity funds. Weights shown as % of each individual fund's NAV. Portfolio weight = weighted average across the full portfolio. EM = emerging market (not in MSCI World index). * Principal Titans weights estimated via S&P 500 ETF look-through using IVV factsheet data.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="min-width:200px">Company</th>
+          <th class="fund-col-eq" title="AHAM Dividend Value — 12% of portfolio">Div Value<br><span style="opacity:.5;font-size:9px">12%</span></th>
+          <th class="fund-col-eq" title="AHAM Global Equity — 40% of portfolio">Global Eq<br><span style="opacity:.5;font-size:9px">40%</span></th>
+          <th class="fund-col-eq" title="Eastspring GEM — 8% of portfolio">GEM<br><span style="opacity:.5;font-size:9px">8%</span></th>
+          <th class="fund-col-eq" title="Principal Global Titans — 12% of portfolio">Titans*<br><span style="opacity:.5;font-size:9px">12%</span></th>
+          <th class="fund-col-eq" title="TA Global Technology — 8% of portfolio">Tech<br><span style="opacity:.5;font-size:9px">8%</span></th>
+          <th style="color:rgba(255,255,255,.9);border-left:1px solid rgba(255,255,255,.15)">Portfolio<br><span style="opacity:.5;font-size:9px">total wt</span></th>
+          <th style="color:rgba(255,255,255,.6)">MSCI<br><span style="opacity:.5;font-size:9px">World</span></th>
+          <th style="color:rgba(255,255,255,.6)">Active<br><span style="opacity:.5;font-size:9px">weight</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="co-name">TSMC <span class="em-tag">EM</span><span class="multi-tag">3 funds</span></div><div class="co-meta">Semiconductors · Taiwan</div></td>
+          <td class="wt">9.9%</td><td class="dash">—</td><td class="wt-em">10.0%</td><td class="wt">~0.3%</td><td class="wt-em">9.0%</td>
+          <td class="port-wt">2.72%</td><td class="bench-wt">0%</td><td class="diff-pos">+2.72%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">Samsung Electronics <span class="em-tag">EM</span><span class="multi-tag">2 funds</span></div><div class="co-meta">Semiconductors · South Korea</div></td>
+          <td class="wt">9.1%</td><td class="dash">—</td><td class="wt-em">8.4%</td><td class="dash">—</td><td class="dash">—</td>
+          <td class="port-wt">1.74%</td><td class="bench-wt">0%</td><td class="diff-pos">+1.74%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">Nvidia <span class="multi-tag">2 funds</span></div><div class="co-meta">Semiconductors/AI · USA</div></td>
+          <td class="dash">—</td><td class="wt">7.5%</td><td class="dash">—</td><td class="wt">~0.2%</td><td class="wt">9.2%</td>
+          <td class="port-wt">3.92%</td><td class="bench-wt">5.45%</td><td class="diff-neg">−1.53%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">Alphabet (A+C) <span class="multi-tag">2 funds</span></div><div class="co-meta">Internet/Media · USA</div></td>
+          <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="wt">~0.2%</td><td class="wt">9.1%</td>
+          <td class="port-wt">0.88%</td><td class="bench-wt">4.04%</td><td class="diff-neg">−3.16%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">Microsoft <span class="multi-tag">2 funds</span></div><div class="co-meta">Software/Cloud · USA</div></td>
+          <td class="dash">—</td><td class="wt">5.6%</td><td class="dash">—</td><td class="wt">~0.2%</td><td class="wt">4.7%</td>
+          <td class="port-wt">2.76%</td><td class="bench-wt">4.11%</td><td class="diff-neg">−1.35%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">Amazon <span class="multi-tag">2 funds</span></div><div class="co-meta">e-Commerce/Cloud · USA</div></td>
+          <td class="dash">—</td><td class="wt">5.5%</td><td class="dash">—</td><td class="wt">~0.1%</td><td class="wt">4.8%</td>
+          <td class="port-wt">2.67%</td><td class="bench-wt">2.67%</td><td class="diff-neg">0.00%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">Meta Platforms <span class="multi-tag">2 funds</span></div><div class="co-meta">Social Media · USA</div></td>
+          <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="wt">~0.1%</td><td class="wt">5.2%</td>
+          <td class="port-wt">0.48%</td><td class="bench-wt">1.72%</td><td class="diff-neg">−1.24%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">Broadcom <span class="multi-tag">2 funds</span></div><div class="co-meta">Semiconductors · USA</div></td>
+          <td class="dash">—</td><td class="wt">3.4%</td><td class="dash">—</td><td class="wt">~0.1%</td><td class="wt">4.7%</td>
+          <td class="port-wt">1.80%</td><td class="bench-wt">1.87%</td><td class="diff-neg">−0.07%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">Tencent Holdings <span class="em-tag">EM</span></div><div class="co-meta">Internet · China</div></td>
+          <td class="dash">—</td><td class="dash">—</td><td class="wt-em">4.8%</td><td class="dash">—</td><td class="dash">—</td>
+          <td class="port-wt">0.39%</td><td class="bench-wt">0%</td><td class="diff-pos">+0.39%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">Apple</div><div class="co-meta">Consumer Tech · USA</div></td>
+          <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="wt">~0.2%</td><td class="wt">4.1%</td>
+          <td class="port-wt">0.51%</td><td class="bench-wt">4.85%</td><td class="diff-neg">−4.34%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">Micron Technology</div><div class="co-meta">Memory Chips · USA</div></td>
+          <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="wt">4.7%</td>
+          <td class="port-wt">0.38%</td><td class="bench-wt">~0.5%</td><td class="diff-neg">~−0.1%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">SK Hynix <span class="em-tag">EM</span></div><div class="co-meta">Memory Chips · South Korea</div></td>
+          <td class="dash">—</td><td class="dash">—</td><td class="wt-em">3.8%</td><td class="dash">—</td><td class="dash">—</td>
+          <td class="port-wt">0.31%</td><td class="bench-wt">0%</td><td class="diff-pos">+0.31%</td>
+        </tr>
+        <tr>
+          <td><div class="co-name">Alibaba <span class="em-tag">EM</span></div><div class="co-meta">e-Commerce · China</div></td>
+          <td class="dash">—</td><td class="dash">—</td><td class="wt-em">2.0%</td><td class="dash">—</td><td class="dash">—</td>
+          <td class="port-wt">0.16%</td><td class="bench-wt">0%</td><td class="diff-pos">+0.16%</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="9">ARSTF &amp; KAF Sukuk (20%) hold Malaysian sukuk (Islamic bonds) — no common equity holdings. Sukuk issuers' sectors are included in the sector analysis below. Principal Titans (12%) holds primarily ETFs; individual stock weights estimated via IVV S&amp;P 500 factsheet look-through (22.68% of fund in SPDR S&amp;P 500 ETF × exact IVV weights).</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+
+<!-- ═══ SECTION 3: ACTIVE HOLDINGS CHART ═══ -->
+<section class="section">
+  <div class="section-hdr">
+    <span class="section-num">03</span>
+    <h2 class="section-title">Active Stock Positions vs MSCI World</h2>
+  </div>
+  <p class="section-desc">Portfolio-level active weight for each major holding: portfolio weight minus MSCI World (URTH) weight. EM stocks have 0% MSCI World weight — South Korea, Taiwan and China are classified as Emerging Markets by MSCI.</p>
+
+  <div class="chart-card">
+    <div class="legend">
+      <div class="legend-item"><span class="leg-sw" style="background:#059669"></span>Overweight</div>
+      <div class="legend-item"><span class="leg-sw" style="background:#10B981"></span>Overweight — EM (not in MSCI World)</div>
+      <div class="legend-item"><span class="leg-sw" style="background:#DC2626"></span>Underweight</div>
+    </div>
+    <div class="chart-wrap" style="height:580px">
+      <canvas id="holdingsChart" role="img" aria-label="Diverging horizontal bar chart showing portfolio active weights versus MSCI World ETF. Largest underweights are Apple at minus 4.34 percent, Alphabet at minus 3.16 percent, and Nvidia at minus 1.53 percent. Largest overweights are TSMC at plus 2.72 percent and Samsung at plus 1.74 percent, both emerging market stocks not in the MSCI World index."></canvas>
+    </div>
+    <p class="note"><strong>Benchmark:</strong> iShares MSCI World ETF (URTH), Dec 31 2025. Portfolio weights calculated by applying fund allocations to each fund's disclosed holdings. S&amp;P 500 ETF component of Principal Titans uses exact IVV factsheet weights (Nvidia 7.74%, Apple 6.86%, Microsoft 6.14% etc.) × 22.68% fund weight × 12% portfolio allocation.</p>
+  </div>
+</section>
+
+<!-- ═══ SECTION 4: SECTOR CHART WITH TOGGLE ═══ -->
+<section class="section">
+  <div class="section-hdr">
+    <span class="section-num">04</span>
+    <h2 class="section-title">Sector Exposure vs MSCI World</h2>
+  </div>
+  <p class="section-desc">Active sector weights (portfolio minus benchmark). Toggle between the full portfolio including sukuk issuer sectors, and the equity-only view normalised to 100%. Hover bars for detail.</p>
+
+  <div class="insight-grid">
+    <div class="insight">
+      <div class="insight-val pos">Energy &amp; Utilities flip to OW</div>
+      <div class="insight-label">KAF Sukuk holds YTL Power, Tenaga Nasional, Edra Energy and Pengurusan Air — their issuer sectors add meaningful Energy and Utilities exposure that the equity funds lack entirely.</div>
+    </div>
+    <div class="insight">
+      <div class="insight-val pos">Real Estate becomes largest OW</div>
+      <div class="insight-label">AmanahRaya Syariah allocates 33% to real estate sukuk issuers. This adds 3.3% of total portfolio weight to Real Estate, turning a modest underweight into the biggest overweight in the full portfolio.</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="toggle-row">
+      <span class="toggle-label">View:</span>
+      <div class="toggle-group">
+        <button class="t-btn active" id="btn-full" onclick="setSector(true)">Full portfolio (incl. sukuk sectors)</button>
+        <button class="t-btn" id="btn-eq" onclick="setSector(false)">Equity only (normalised)</button>
+      </div>
+    </div>
+
+    <div id="sec-desc" class="sector-desc with-sukuk">
+      <strong>Full portfolio view</strong> — sukuk issuer sectors included. KAF Sukuk (10%) issuers: Energy ~35%, Utilities ~30%, Infrastructure ~20%. AmanahRaya Syariah (10%) issuers: Real Estate 33%, Construction/Materials 21%, IT 12%, Transportation 10%. Portfolio weights shown as % of total portfolio vs MSCI World equity weights.
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="leg-sw" style="background:#059669"></span>Overweight vs MSCI World</div>
+      <div class="legend-item"><span class="leg-sw" style="background:#DC2626"></span>Underweight vs MSCI World</div>
+    </div>
+
+    <div class="chart-wrap" style="height:440px">
+      <canvas id="sectorChart" role="img" aria-label="Diverging horizontal bar chart showing sector active weights versus MSCI World. Toggle between full portfolio including sukuk and equity only views."></canvas>
+    </div>
+
+    <p class="note" id="sec-note"><strong>Full portfolio sector sources:</strong> Fund sector data taken directly from factsheets. Fund 1 Div Value: target fund sector allocation (IT 28%, Consumer Disc 14%, Industrials 12%, Communication 12%, Financials 15% combined). Fund 2 Global Equity: target fund sectors (IT 22.3%, Financials 21.4%, Health Care 15.3%, Industrials 14.4%, Consumer Disc 13.5%). Fund 4 GEM: target fund asset allocation (IT 35%, Financials 21.9%). Fund 6 Titans: S&amp;P 500 ETF component uses IVV sector data (IT 34.4%, Financials 13.4%...); European ETFs use estimated MSCI Europe weights; Semiconductor ETF classified as IT. Fund 7 TAGTF: sub-sector data mapped to GICS (IT 65%, Communication 21%). KAF Sukuk: top 5 holdings used to infer issuer sector split. ARSTF: exact sector chart from factsheet. Benchmark: URTH factsheet Dec 31 2025.</p>
+  </div>
+</section>
+
+</div><!-- /container -->
+</main>
+
+<!-- ═══ FOOTER ═══ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-title">Data Sources</div>
+        Fund factsheets as at February 2026 (AHAM, AmanahRaya, Eastspring, KAF, Principal, TA Investment). iShares MSCI World ETF (URTH) factsheet Dec 31 2025. iShares Core S&amp;P 500 ETF (IVV) factsheet Dec 31 2025. S&amp;P 500 look-through uses exact IVV top holdings. MSCI World sector data from URTH factsheet.
+      </div>
+      <div>
+        <div class="footer-title">Methodology Notes</div>
+        Portfolio weights = fund allocation × fund holding weight × feeder ratio (97.5% Div Value, 99% Global Equity). Principal Titans individual stock weights estimated from IVV (22.68% of fund) and European/Japan ETF look-through. Equity-only sector view normalises to 80% equity base. EM = MSCI Emerging Markets classification (Taiwan, South Korea, China). Past performance not indicative of future results.
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── HOLDINGS CHART ──
+const hData = [
+  {l:'Apple',             d:-4.34, p:0.51, b:4.85, em:false},
+  {l:'Alphabet (A+C)',    d:-3.16, p:0.88, b:4.04, em:false},
+  {l:'Nvidia',            d:-1.53, p:3.92, b:5.45, em:false},
+  {l:'Tesla',             d:-1.47, p:0.06, b:1.53, em:false},
+  {l:'Microsoft',         d:-1.35, p:2.76, b:4.11, em:false},
+  {l:'Meta Platforms',    d:-1.24, p:0.48, b:1.72, em:false},
+  {l:'JPMorgan Chase',    d:-1.03, p:0.04, b:1.07, em:false},
+  {l:'Broadcom',          d:-0.07, p:1.80, b:1.87, em:false},
+  {l:'Amazon',            d: 0.00, p:2.67, b:2.67, em:false},
+  {l:'Alibaba (China) EM',d: 0.16, p:0.16, b:0,   em:true},
+  {l:'SK Hynix (Korea) EM',d:0.31, p:0.31, b:0,   em:true},
+  {l:'Tencent (China) EM',d: 0.39, p:0.39, b:0,   em:true},
+  {l:'Samsung (Korea) EM',d: 1.74, p:1.74, b:0,   em:true},
+  {l:'TSMC (Taiwan) EM',  d: 2.72, p:2.72, b:0,   em:true},
+];
+
+const hChart = new Chart(document.getElementById('holdingsChart'), {
+  type: 'bar',
+  data: {
+    labels: hData.map(r => r.l),
+    datasets: [{
+      data: hData.map(r => r.d),
+      backgroundColor: hData.map(r => r.d >= 0 ? (r.em ? '#10B981' : '#059669') : '#DC2626'),
+      borderRadius: 4,
+      barPercentage: 0.6,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        displayColors: false,
+        backgroundColor: '#1F2937',
+        titleColor: '#F9FAFB',
+        bodyColor: '#D1D5DB',
+        padding: 12,
+        callbacks: {
+          title: i => i[0].label,
+          label: ctx => {
+            const r = hData[ctx.dataIndex];
+            const s = r.d >= 0 ? '+' : '';
+            const lines = [
+              `  Active weight:   ${s}${r.d.toFixed(2)}%`,
+              `  Portfolio:       ${r.p.toFixed(2)}%`,
+              `  MSCI World:      ${r.b.toFixed(2)}%`,
+            ];
+            if (r.em) lines.push('  EM — 0% weight in MSCI World index');
+            return lines;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        min: -5.2, max: 3.5,
+        ticks: { callback: v => (v > 0 ? '+' : '') + v.toFixed(0) + '%', font: { size: 11 }, stepSize: 1 },
+        grid: { color: 'rgba(0,0,0,0.06)' }
+      },
+      y: { ticks: { font: { size: 12 }, color: '#374151' } }
+    }
+  }
+});
+
+// ── SECTOR CHART WITH TOGGLE ──
+const sWithSukuk = [
+  {s:'Real Estate',      port:4.34,  bench:2.07,  d: 2.27},
+  {s:'Industrials',      port:11.99, bench:11.06, d: 0.93},
+  {s:'Utilities',        port:3.30,  bench:2.55,  d: 0.75},
+  {s:'Energy',           port:3.98,  bench:3.34,  d: 0.64},
+  {s:'Materials',        port:3.79,  bench:3.23,  d: 0.56},
+  {s:'Consumer Disc.',   port:9.12,  bench:10.00, d:-0.88},
+  {s:'Consumer Staples', port:3.47,  bench:5.25,  d:-1.78},
+  {s:'Health Care',      port:7.02,  bench:9.74,  d:-2.72},
+  {s:'Communication',    port:5.65,  bench:8.76,  d:-3.11},
+  {s:'Financials',       port:13.77, bench:16.99, d:-3.22},
+  {s:'Info. Technology', port:23.34, bench:27.01, d:-3.67},
+];
+
+const sEquityOnly = [
+  {s:'Consumer Disc.',   port:11.40, bench:10.00, d: 1.40},
+  {s:'Info. Technology', port:27.68, bench:27.01, d: 0.67},
+  {s:'Financials',       port:17.21, bench:16.99, d: 0.22},
+  {s:'Industrials',      port:11.25, bench:11.06, d: 0.19},
+  {s:'Real Estate',      port:1.30,  bench:2.07,  d:-0.77},
+  {s:'Consumer Staples', port:4.34,  bench:5.25,  d:-0.91},
+  {s:'Health Care',      port:8.78,  bench:9.74,  d:-0.96},
+  {s:'Materials',        port:2.13,  bench:3.23,  d:-1.10},
+  {s:'Communication',    port:7.06,  bench:8.76,  d:-1.70},
+  {s:'Utilities',        port:0.38,  bench:2.55,  d:-2.17},
+  {s:'Energy',           port:0.61,  bench:3.34,  d:-2.73},
+];
+
+let showFull = true;
+
+function makeSectorColors(data) {
+  return data.map(r => r.d >= 0 ? '#059669' : '#DC2626');
+}
+
+const sectorChart = new Chart(document.getElementById('sectorChart'), {
+  type: 'bar',
+  data: {
+    labels: sWithSukuk.map(r => r.s),
+    datasets: [{
+      data: sWithSukuk.map(r => r.d),
+      backgroundColor: makeSectorColors(sWithSukuk),
+      borderRadius: 4,
+      barPercentage: 0.6,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 350, easing: 'easeInOutQuart' },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        displayColors: false,
+        backgroundColor: '#1F2937',
+        titleColor: '#F9FAFB',
+        bodyColor: '#D1D5DB',
+        padding: 12,
+        callbacks: {
+          title: i => i[0].label,
+          label: ctx => {
+            const data = showFull ? sWithSukuk : sEquityOnly;
+            const r = data[ctx.dataIndex];
+            const s = r.d >= 0 ? '+' : '';
+            return [
+              `  Active weight:  ${s}${r.d.toFixed(1)}%`,
+              `  Portfolio:      ${r.port.toFixed(1)}%`,
+              `  MSCI World:     ${r.bench.toFixed(1)}%`,
+            ];
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        min: -4.5, max: 3.0,
+        ticks: { callback: v => (v > 0 ? '+' : '') + v.toFixed(0) + '%', font: { size: 11 }, stepSize: 1 },
+        grid: { color: 'rgba(0,0,0,0.06)' }
+      },
+      y: { ticks: { font: { size: 12 }, color: '#374151' } }
+    }
+  }
+});
+
+function setSector(full) {
+  showFull = full;
+  const data = full ? sWithSukuk : sEquityOnly;
+
+  sectorChart.data.labels = data.map(r => r.s);
+  sectorChart.data.datasets[0].data = data.map(r => r.d);
+  sectorChart.data.datasets[0].backgroundColor = makeSectorColors(data);
+  sectorChart.update();
+
+  document.getElementById('btn-full').classList.toggle('active', full);
+  document.getElementById('btn-eq').classList.toggle('active', !full);
+
+  const desc = document.getElementById('sec-desc');
+  const note = document.getElementById('sec-note');
+
+  if (full) {
+    desc.className = 'sector-desc with-sukuk';
+    desc.innerHTML = '<strong>Full portfolio view</strong> — sukuk issuer sectors included. KAF Sukuk (10%) issuers: Energy ~35%, Utilities ~30%, Infrastructure ~20%. AmanahRaya Syariah (10%) issuers: Real Estate 33%, Construction/Materials 21%, IT 12%, Transportation 10%. Portfolio weights shown as % of total portfolio vs MSCI World equity weights.';
+    note.innerHTML = '<strong>Full portfolio sector sources:</strong> Fund sector data taken directly from factsheets. Fund 1 Div Value: target fund sector allocation (IT 28%, Consumer Disc 14%, Industrials 12%, Communication 12%, Financials 15% combined). Fund 2 Global Equity: target fund sectors (IT 22.3%, Financials 21.4%, Health Care 15.3%, Industrials 14.4%, Consumer Disc 13.5%). Fund 4 GEM: target fund asset allocation (IT 35%, Financials 21.9%). Fund 6 Titans: S&P 500 ETF component uses IVV sector data; European ETFs use estimated MSCI Europe weights. Fund 7 TAGTF: sub-sector data mapped to GICS (IT 65%, Communication 21%). KAF Sukuk: top 5 holdings used to infer issuer sector split. ARSTF: exact sector chart from factsheet. Benchmark: URTH factsheet Dec 31 2025.';
+  } else {
+    desc.className = 'sector-desc equity-only';
+    desc.innerHTML = '<strong>Equity-only view</strong> — ARSTF and KAF Sukuk (20% combined) excluded. Remaining 80% equity weight normalised to 100% for a clean like-for-like comparison against the MSCI World equity benchmark. Energy and Utilities collapse to near-zero without the sukuk issuer contribution.';
+    note.innerHTML = '<strong>Equity-only methodology:</strong> Each equity fund\'s sector weight is multiplied by its portfolio allocation, then the total is divided by 0.80 to normalise back to 100% (removing the 20% sukuk allocation). This gives a pure equity-vs-equity comparison against the MSCI World. Benchmark: iShares MSCI World ETF (URTH) Dec 31 2025.';
+  }
+}
+</script>
+</body>
+</html>
